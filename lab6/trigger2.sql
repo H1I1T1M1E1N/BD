@@ -4,7 +4,6 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
     v_conflict_id BIGINT;
-    v_kind        TEXT;
 BEGIN
     -- Отменённое интервью не проверяем
     IF NEW.status = 'отменено' THEN

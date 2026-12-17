@@ -15,7 +15,7 @@ DB_CONFIG = {
 }
 
 fake = Faker('ru_RU')
-random.seed(42)  # воспроизводимость
+random.seed(816)  # воспроизводимость
 
 # ================= КОЛИЧЕСТВО ДАННЫХ =================
 NUM_COMPANIES = 50
@@ -54,10 +54,11 @@ def seed_database():
     conn = psycopg2.connect(**DB_CONFIG)
 
     with conn, conn.cursor() as cur:
-        print("🚀 Начинаем заполнение базы данных...")
+        print("Начинаем заполнение базы данных...")
 
+        cur.execute("SET session_replication_role = 'replica';")
         # ================= 1. КОМПАНИИ =================
-        print(f"📦 Создаем {NUM_COMPANIES} компаний...")
+        print(f"Создаем {NUM_COMPANIES} компаний...")
         company_ids = []
         for _ in range(NUM_COMPANIES):
             cid = get_id(cur, """
@@ -72,7 +73,7 @@ def seed_database():
             company_ids.append(cid)
 
         # ================= 1a. ПЕРЕГОВОРНЫЕ =================
-        print("🚪 Создаем переговорные...")
+        print("Создаем переговорные...")
         company_rooms = {cid: [] for cid in company_ids}
         for cid in company_ids:
             for n in range(random.randint(2, 6)):
@@ -83,7 +84,7 @@ def seed_database():
                 company_rooms[cid].append(rid)
 
         # ================= 2. ПОДРАЗДЕЛЕНИЯ =================
-        print(f"🏢 Создаем {NUM_DEPARTMENTS} подразделений...")
+        print(f"Создаем {NUM_DEPARTMENTS} подразделений...")
         department_ids = []
         department_company = {}  # department_id -> company_id (нужно для вакансий/рекрутеров)
 
@@ -105,7 +106,7 @@ def seed_database():
             department_company[did] = cid
 
         # ================= 3. РЕКРУТЕРЫ =================
-        print(f"👥 Создаем {NUM_RECRUITERS} рекрутеров...")
+        print(f"Создаем {NUM_RECRUITERS} рекрутеров...")
         recruiter_ids = []
         recruiter_company = {}  # recruiter_id -> company_id
 
@@ -125,7 +126,7 @@ def seed_database():
 
         # ================= 4. ПОЛНОМОЧИЯ РЕКРУТЕРОВ =================
         # object = 'компания:<id>' или 'вакансия:<id>' — как ожидает процедура advance_response_stage
-        print("🔐 Создаем полномочия рекрутеров...")
+        print("Создаем полномочия рекрутеров...")
         today = datetime.now().date()
         for rid in recruiter_ids:
             cid = recruiter_company[rid]
@@ -151,7 +152,7 @@ def seed_database():
                 """, (rid, obj, fake.job(), date_from, date_to, status))
 
         # ================= 5. ТАРИФЫ =================
-        print("💳 Создаем тарифы для компаний...")
+        print("Создаем тарифы для компаний...")
         for cid in company_ids:
             for _ in range(random.randint(1, 4)):
                 date_from = fake.date_object()
@@ -170,7 +171,7 @@ def seed_database():
                 ))
 
         # ================= 6. НАВЫКИ =================
-        print(f"🎯 Создаем {NUM_SKILLS} навыков...")
+        print(f"Создаем {NUM_SKILLS} навыков...")
         skill_ids = []
         for _ in range(NUM_SKILLS):
             sid = get_id(cur, """
@@ -185,7 +186,7 @@ def seed_database():
             skill_ids.append(sid)
 
         # ================= 7. ВАКАНСИИ И ВЕРСИИ =================
-        print(f"💼 Создаем {NUM_VACANCIES} вакансий...")
+        print(f"Создаем {NUM_VACANCIES} вакансий...")
         vacancy_version_ids = []
         # Для каждого отклика нам нужно знать компанию вакансии (для переговорной)
         vacancy_version_company = {}  # vacancy_version_id -> company_id
@@ -245,7 +246,7 @@ def seed_database():
                 vacancy_version_ids.append(vvid)
 
         # ================= 8. СОИСКАТЕЛИ =================
-        print(f"👤 Создаем {NUM_APPLICANTS} соискателей...")
+        print(f"Создаем {NUM_APPLICANTS} соискателей...")
         applicant_ids = []
         for _ in range(NUM_APPLICANTS):
             aid = get_id(cur, """
@@ -259,7 +260,7 @@ def seed_database():
             applicant_ids.append(aid)
 
         # ================= 9. РЕЗЮМЕ И ВЕРСИИ =================
-        print("📄 Создаем резюме для соискателей...")
+        print("Создаем резюме для соискателей...")
         resume_version_ids = []  # (resume_version_id, applicant_id)
         applicant_resume_versions = {aid: [] for aid in applicant_ids}
 
@@ -313,7 +314,7 @@ def seed_database():
                     applicant_resume_versions[aid].append(rvid)
 
         # ================= 10. ОТКЛИКИ =================
-        print(f"📨 Создаем {NUM_RESPONSES} откликов...")
+        print(f"Создаем {NUM_RESPONSES} откликов...")
         response_ids = []  # (response_id, applicant_id, current_stage, vacancy_version_id)
         base_date = datetime.now() - timedelta(days=365)
 
@@ -355,7 +356,7 @@ def seed_database():
 
         # ================= 11. ЭТАПЫ ОТКЛИКОВ =================
         # Строим цепочку этапов по TRANSITIONS, чтобы данные были согласованы
-        print("📊 Создаем этапы откликов...")
+        print("Создаем этапы откликов...")
 
         def build_stage_chain(final_stage):
             """Возвращает список этапов от 'получен' до final_stage по допустимым переходам."""
@@ -407,7 +408,7 @@ def seed_database():
 
         # ================= 12. ИНТЕРВЬЮ =================
         # Учитываем триггеры пересечений: используем SAVEPOINT и пропускаем конфликты.
-        print("🎤 Создаем интервью (с учётом триггеров пересечений)...")
+        print("Создаем интервью (с учётом триггеров пересечений)...")
         interview_ids = []
         skipped = 0
 
@@ -476,7 +477,7 @@ def seed_database():
         print(f"   ↳ создано интервью: {len(interview_ids)}, пропущено из-за конфликтов: {skipped}")
 
         # ================= 13. ПРЕДЛОЖЕНИЯ О РАБОТЕ =================
-        print("💼 Создаем предложения о работе...")
+        print("Создаем предложения о работе...")
         for resp_id, aid, final_stage, vvid in response_ids:
             if random.random() < 0.2:
                 offer_date = fake.date_object()
@@ -494,9 +495,10 @@ def seed_database():
                                    'истекло', 'отозвано', 'устаревшее'])
                 ))
 
+        cur.execute("SET session_replication_role = 'origin';")
         conn.commit()
-        print("\n✅ База данных успешно заполнена!")
-        print(f"📊 Статистика:")
+        print("\nБаза данных успешно заполнена!")
+        print(f"Статистика:")
         print(f"   • Компаний: {len(company_ids)}")
         print(f"   • Переговорных: {sum(len(v) for v in company_rooms.values())}")
         print(f"   • Подразделений: {len(department_ids)}")
@@ -514,10 +516,10 @@ if __name__ == "__main__":
     try:
         seed_database()
     except psycopg2.Error as e:
-        print(f"\n❌ Ошибка базы данных: {e}")
+        print(f"\nОшибка базы данных: {e}")
         print(f"   SQLSTATE: {getattr(e, 'pgcode', None)}")
         print(f"   Детали: {getattr(e, 'pgerror', None)}")
     except Exception as e:
-        print(f"\n❌ Произошла ошибка: {e}")
+        print(f"\nПроизошла ошибка: {e}")
         import traceback
         traceback.print_exc()

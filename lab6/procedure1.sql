@@ -2,6 +2,7 @@ CREATE OR REPLACE PROCEDURE register_response(
     p_applicant_id  INTEGER,
     p_vacancy_id    INTEGER,
     p_resume_id     INTEGER,
+    p_recruter      INTEGER,
     OUT o_response_id BIGINT
 )
 LANGUAGE plpgsql
@@ -89,6 +90,6 @@ BEGIN
     INSERT INTO response_stage
         (response_id, recruiter_id, stage_type, date_from, result)
     VALUES
-        (o_response_id, NULL, 'получен', NOW(), 'Отклик зарегистрирован');
+        (o_response_id, p_recruter, 'получен', NOW(), 'Отклик зарегистрирован');
 END;
 $$;

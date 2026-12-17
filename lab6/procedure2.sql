@@ -9,10 +9,9 @@ AS $$
 DECLARE
     v_current_stage VARCHAR(100);
     v_status        VARCHAR(50);
-    v_vacancy_id    INTEGER;
+    v_company_id    INTEGER;
     v_allowed       INTEGER;
     v_authority_ok  INTEGER;
-    v_open_stage    BIGINT;
 BEGIN
     -- 1) Проверка отклика
     SELECT current_stage, status INTO v_current_stage, v_status
@@ -42,7 +41,7 @@ BEGIN
 
     -- 3) Полномочия рекрутера на момент операции
     --    Получаем компанию/подразделение вакансии, к которой относится отклик
-    SELECT v.company_id INTO v_vacancy_id
+    SELECT v.company_id INTO v_company_id
     FROM response r
     JOIN vacancy_version vv ON vv.vacancy_version_id = r.vacancy_version_id
     JOIN vacancy v           ON v.vacancy_id = vv.vacancy_id
@@ -56,14 +55,13 @@ BEGIN
       AND ra.status = 'действует'
       AND CURRENT_DATE BETWEEN ra.date_from AND COALESCE(ra.date_to, CURRENT_DATE)
       AND (
-           ra.object = 'компания:' || v_vacancy_id
-        OR ra.object = 'вакансия:'  || v_vacancy_id
+           ra.object = 'компания:' || v_company_id
       );
 
     IF v_authority_ok = 0 THEN
         RAISE EXCEPTION
           'У рекрутера % нет действующих полномочий для работы с вакансией компании %',
-          p_recruiter_id, v_vacancy_id;
+          p_recruiter_id, v_company_id;
     END IF;
 
     -- 4) Закрываем предыдущий открытый этап (date_to IS NULL)

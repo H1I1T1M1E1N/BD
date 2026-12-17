@@ -22,3 +22,4 @@ SELECT * FROM skill;
 SELECT * FROM vacancy;
 SELECT * FROM vacancy_skill_requirement;
 SELECT * FROM vacancy_version;
+SELECT * FROM stage_transition
